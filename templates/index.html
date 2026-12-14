@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Note Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .note {
+            background: #f1f5f9;
+            padding: 15px;
+            margin-top: 12px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .date {
+            color: #777;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Quick Note Application</h1>
+
+    <textarea id="noteInput"
+        placeholder="Write your note here..."></textarea>
+
+    <button onclick="saveNote()">Save Note</button>
+
+    <p id="message"></p>
+
+    <h2>My Notes</h2>
+
+    <div id="notesList"></div>
+
+</div>
+
+<script>
+
+async function loadNotes() {
+    const response = await fetch("/notes");
+    const notes = await response.json();
+
+    const notesList = document.getElementById("notesList");
+    notesList.innerHTML = "";
+
+    notes.forEach(note => {
+        const noteDiv = document.createElement("div");
+        noteDiv.className = "note";
+
+        const text = document.createElement("p");
+        text.textContent = note.text;
+
+        const date = document.createElement("div");
+        date.className = "date";
+        date.textContent = note.created_at;
+
+        noteDiv.appendChild(text);
+        noteDiv.appendChild(date);
+
+        notesList.appendChild(noteDiv);
+    });
+}
+
+async function saveNote() {
+    const input = document.getElementById("noteInput");
+    const message = document.getElementById("message");
+
+    const text = input.value.trim();
+
+    if (!text) {
+        message.textContent = "Please enter a note!";
+        message.style.color = "red";
+        return;
+    }
+
+    const response = await fetch("/notes", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text: text })
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+        message.textContent = result.message;
+        message.style.color = "green";
+        input.value = "";
+        await loadNotes();
+    } else {
+        message.textContent = result.error || "Unable to save note.";
+        message.style.color = "red";
+    }
+}
+
+loadNotes();
+
+</script>
+
+</body>
+</html>
